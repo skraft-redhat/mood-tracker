@@ -310,9 +310,71 @@ document.getElementById("import-file").addEventListener("change", async ev => {
   ev.target.value = "";
 });
 
+// ---------- daily reminder (push notifications) ----------
+// Public half of the key pair that signs reminders; the private half is a GitHub secret.
+const VAPID_PUBLIC_KEY = "BI-B5r1mKjSq2FphHIlT9yYn3gEwdwU5nacwnyL4Bu1HBvNOgXeuoosV-I66DNCKMzl11fFxJq3l5N6DyGVGjmw";
+const reminderStatus = document.getElementById("reminder-status");
+const reminderEnable = document.getElementById("reminder-enable");
+const reminderTest = document.getElementById("reminder-test");
+const reminderBox = document.getElementById("reminder-code-box");
+const reminderCode = document.getElementById("reminder-code");
+
+function base64UrlToBytes(s) {
+  const b64 = (s + "=".repeat((4 - s.length % 4) % 4)).replace(/-/g, "+").replace(/_/g, "/");
+  return Uint8Array.from(atob(b64), c => c.charCodeAt(0));
+}
+function showReminderEnabled(sub) {
+  reminderStatus.textContent = "✅ Reminders are enabled on this device (every evening at 9 pm).";
+  reminderEnable.classList.add("hidden");
+  reminderTest.classList.remove("hidden");
+  reminderCode.value = JSON.stringify(sub);
+  reminderBox.classList.remove("hidden");
+}
+async function initReminder() {
+  const supported = "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+  if (!supported) {
+    const ios = /iPhone|iPad|iPod/.test(navigator.userAgent);
+    reminderStatus.textContent = ios
+      ? "On iPhone, reminders only work in the installed app: add Mood Tracker to your Home Screen and open it from there."
+      : "This browser doesn't support notifications.";
+    reminderEnable.classList.add("hidden");
+    return;
+  }
+  const reg = await navigator.serviceWorker.ready;
+  const sub = await reg.pushManager.getSubscription();
+  if (sub && Notification.permission === "granted") showReminderEnabled(sub);
+}
+reminderEnable.addEventListener("click", async () => {
+  try {
+    const permission = await Notification.requestPermission();
+    if (permission !== "granted") {
+      reminderStatus.textContent = "Notifications are blocked. Allow them for Mood Tracker in your phone's settings, then try again.";
+      return;
+    }
+    const reg = await navigator.serviceWorker.ready;
+    const sub = await reg.pushManager.getSubscription() ||
+      await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: base64UrlToBytes(VAPID_PUBLIC_KEY) });
+    showReminderEnabled(sub);
+  } catch (err) {
+    reminderStatus.textContent = "Couldn't enable reminders: " + err.message;
+  }
+});
+reminderTest.addEventListener("click", async () => {
+  const reg = await navigator.serviceWorker.ready;
+  reg.showNotification("Mood Tracker", { body: "This is a test. Your 9 pm reminder will look like this. 📝", icon: "icon-192.png", tag: "test" });
+});
+document.getElementById("reminder-copy").addEventListener("click", async () => {
+  const btn = document.getElementById("reminder-copy");
+  try { await navigator.clipboard.writeText(reminderCode.value); }
+  catch { reminderCode.select(); document.execCommand("copy"); }
+  btn.textContent = "Copied ✓";
+  setTimeout(() => { btn.textContent = "Copy code"; }, 2000);
+});
+
 // ---------- start ----------
 loadFormFor(todayKey());
 renderStreak();
 if ("serviceWorker" in navigator && location.protocol !== "file:") {
   navigator.serviceWorker.register("sw.js").catch(() => {});
 }
+initReminder().catch(() => {});

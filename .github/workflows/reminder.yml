@@ -1,0 +1,48 @@
+name: Daily reminder
+
+on:
+  schedule:
+    # GitHub schedules run in UTC. 9 pm in Vienna is 20:00 UTC in winter and 19:00 UTC in summer,
+    # so both run and the first step keeps only the one that matches today's offset.
+    - cron: "0 19 * * *"
+    - cron: "0 20 * * *"
+  workflow_dispatch: # "Run workflow" button, for testing
+
+permissions:
+  contents: read
+  actions: write # for the keep-alive step
+
+jobs:
+  remind:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Is it 9 pm in Vienna?
+        id: when
+        env:
+          EVENT: ${{ github.event_name }}
+          SCHEDULE: ${{ github.event.schedule }}
+        run: |
+          if [ "$EVENT" = "workflow_dispatch" ]; then echo "send=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+          if [ "$(TZ=Europe/Vienna date +%z)" = "+0100" ]; then want="0 20 * * *"; else want="0 19 * * *"; fi
+          if [ "$SCHEDULE" = "$want" ]; then echo "send=true" >> "$GITHUB_OUTPUT"; else echo "send=false" >> "$GITHUB_OUTPUT"; fi
+
+      - uses: actions/checkout@v4
+        if: steps.when.outputs.send == 'true'
+
+      - name: Send notification
+        if: steps.when.outputs.send == 'true'
+        env:
+          VAPID_PRIVATE_KEY: ${{ secrets.VAPID_PRIVATE_KEY }}
+          PUSH_SUBSCRIPTION: ${{ secrets.PUSH_SUBSCRIPTION }}
+        run: |
+          npm install --no-save --no-audit --no-fund web-push@4.0.0
+          node scripts/send-reminder.mjs
+
+      # GitHub switches off schedules in repositories with no activity for 60 days.
+      # Re-enabling the workflow on each run keeps the reminder going.
+      - name: Keep schedule alive
+        if: github.event_name == 'schedule'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PUT "repos/${{ github.repository }}/actions/workflows/reminder.yml/enable"

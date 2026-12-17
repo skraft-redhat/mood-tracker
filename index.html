@@ -134,6 +134,20 @@
   <section id="view-history" class="view">
     <div id="history-list"></div>
     <div class="card">
+      <h2>Daily reminder</h2>
+      <p id="reminder-status" class="muted small">Get a notification every evening at 9 pm to check in.</p>
+      <div class="row">
+        <button type="button" id="reminder-enable">🔔 Enable daily reminder</button>
+        <button type="button" id="reminder-test" class="hidden">Send test notification</button>
+      </div>
+      <div id="reminder-code-box" class="hidden">
+        <p class="small">Copy this code and save it as the <strong>PUSH_SUBSCRIPTION</strong> secret of your GitHub repository (Settings → Secrets and variables → Actions).</p>
+        <textarea id="reminder-code" rows="4" readonly></textarea>
+        <button type="button" id="reminder-copy">Copy code</button>
+      </div>
+    </div>
+
+    <div class="card">
       <h2>Backup</h2>
       <p class="muted small">Your data is stored only on this device. Export a backup now and then, especially before changing phones or clearing browser data.</p>
       <div class="row">
