@@ -348,7 +348,11 @@ reminderEnable.addEventListener("click", async () => {
   try {
     const permission = await Notification.requestPermission();
     if (permission !== "granted") {
-      reminderStatus.textContent = "Notifications are blocked. Allow them for Mood Tracker in your phone's settings, then try again.";
+      const mode = matchMedia("(display-mode: standalone)").matches ? "installed app" : "browser tab";
+      reminderStatus.textContent = permission === "denied"
+        ? "Notifications are blocked for this website. Allow them in the browser's site settings for skraft-redhat.github.io (and in the phone's settings), then try again."
+        : "The permission request was dismissed or hidden by the browser. Tap the button again and choose Allow.";
+      reminderStatus.textContent += ` [Details: permission=${permission}, ${mode}]`;
       return;
     }
     const reg = await navigator.serviceWorker.ready;
