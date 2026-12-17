@@ -82,6 +82,7 @@ button, .button {
 
 .choices { display: grid; gap: 8px; }
 .choices.five { grid-template-columns: repeat(5, 1fr); }
+.choices.two { grid-template-columns: repeat(2, 1fr); }
 .choices.three { grid-template-columns: repeat(3, 1fr); }
 .choices button { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 10px 4px; font-size: .9rem; }
 .choices button span { font-size: 1.6rem; }

@@ -46,6 +46,14 @@
     </div>
 
     <div class="card">
+      <h2>Did you exercise today?</h2>
+      <div class="choices two" id="exercise" data-field="exercise">
+        <button type="button" data-value="yes">🏃 Yes</button>
+        <button type="button" data-value="no">🛋️ No</button>
+      </div>
+    </div>
+
+    <div class="card">
       <h2>How stressed do you feel? <span class="muted small">1 = relaxed, 5 = very stressed</span></h2>
       <div class="choices five" id="stress" data-field="stress">
         <button type="button" data-value="1"><span>😌</span>1</button>
@@ -92,7 +100,8 @@
       <div class="tile"><div class="tile-value" id="t-stress">–</div><div class="tile-label">Avg stress</div></div>
       <div class="tile"><div class="tile-value" id="t-sleep">–</div><div class="tile-label">Avg sleep (h)</div></div>
       <div class="tile"><div class="tile-value" id="t-healthy">–</div><div class="tile-label">Healthy days</div></div>
-      <div class="tile wide"><div class="tile-value" id="t-count">–</div><div class="tile-label">Check-ins</div></div>
+      <div class="tile"><div class="tile-value" id="t-exercise">–</div><div class="tile-label">Exercise days</div></div>
+      <div class="tile"><div class="tile-value" id="t-count">–</div><div class="tile-label">Check-ins</div></div>
     </div>
 
     <div class="card">

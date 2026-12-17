@@ -42,7 +42,7 @@ function showView(name) {
 document.querySelectorAll(".tabbar button").forEach(b => b.addEventListener("click", () => showView(b.dataset.view)));
 
 // ---------- check-in form ----------
-const form = { mood: null, health: null, stress: null, sleepQuality: null };
+const form = { mood: null, health: null, exercise: null, stress: null, sleepQuality: null };
 const dateInput = document.getElementById("entry-date");
 const hoursInput = document.getElementById("sleep-hours");
 const hoursLabel = document.getElementById("sleep-hours-label");
@@ -67,7 +67,7 @@ function syncChoiceButtons() {
 hoursInput.addEventListener("input", () => { hoursLabel.textContent = hoursInput.value; });
 
 function updateSaveState() {
-  saveBtn.disabled = !(form.mood && form.health && form.stress && form.sleepQuality);
+  saveBtn.disabled = !(form.mood && form.health && form.exercise && form.stress && form.sleepQuality);
 }
 
 function loadFormFor(key) {
@@ -76,6 +76,7 @@ function loadFormFor(key) {
   document.getElementById("existing-hint").classList.toggle("hidden", !e);
   form.mood = e ? String(e.mood) : null;
   form.health = e ? e.health : null;
+  form.exercise = e && typeof e.exercised === "boolean" ? (e.exercised ? "yes" : "no") : null; // older entries have no value
   form.stress = e && e.stress ? String(e.stress) : null; // older entries have no stress value
   form.sleepQuality = e ? String(e.sleepQuality) : null;
   hoursInput.value = e ? e.sleepHours : 7;
@@ -95,6 +96,7 @@ saveBtn.addEventListener("click", () => {
     date: key,
     mood: Number(form.mood),
     health: form.health,
+    exercised: form.exercise === "yes",
     stress: Number(form.stress),
     sleepQuality: Number(form.sleepQuality),
     sleepHours: Number(hoursInput.value),
@@ -151,6 +153,8 @@ function renderStats() {
   document.getElementById("t-count").textContent = `${list.length}/${days.length}`;
 
   document.getElementById("chart-mood").innerHTML = list.length ? lineChart(days, "mood", "Mood over time") : emptyMsg();
+  const withExercise = list.filter(e => typeof e.exercised === "boolean");
+  document.getElementById("t-exercise").textContent = withExercise.length ? `${Math.round(100 * withExercise.filter(e => e.exercised).length / withExercise.length)}%` : "–";
   const withStress = list.filter(e => e.stress).length;
   document.getElementById("chart-stress").innerHTML = withStress ? lineChart(days, "stress", "Stress over time") : emptyMsg();
   document.getElementById("chart-sleep").innerHTML = list.length ? sleepChart(days) : emptyMsg();
@@ -224,6 +228,8 @@ function insights(list) {
     ["When sick", e => e.health === "sick"],
     ["After 7 h+ sleep", e => e.sleepHours >= 7],
     ["After less than 7 h sleep", e => e.sleepHours < 7],
+    ["On days with exercise", e => e.exercised === true],
+    ["On days without exercise", e => e.exercised === false],
     ["When relaxed (stress 1–2)", e => e.stress && e.stress <= 2],
     ["When stressed (stress 4–5)", e => e.stress >= 4],
     ["After good sleep (4–5)", e => e.sleepQuality >= 4],
@@ -250,7 +256,7 @@ function renderHistory() {
       <div class="big">${MOOD_EMOJI[e.mood]}</div>
       <div class="body">
         <div class="date">${prettyDate(k)}</div>
-        <div class="meta">Mood ${e.mood}/5 · ${e.stress ? `Stress ${e.stress}/5 · ` : ""}<span class="nowrap">${HEALTH_LABEL[e.health]}</span> · Sleep ${e.sleepHours} h (quality ${e.sleepQuality}/5)</div>
+        <div class="meta">Mood ${e.mood}/5 · ${e.stress ? `Stress ${e.stress}/5 · ` : ""}<span class="nowrap">${HEALTH_LABEL[e.health]}</span> · ${e.exercised === true ? `<span class="nowrap">🏃 Exercised</span> · ` : e.exercised === false ? "No exercise · " : ""} Sleep ${e.sleepHours} h (quality ${e.sleepQuality}/5)</div>
         ${e.note ? `<div class="note">${escapeHtml(e.note)}</div>` : ""}
       </div>
       <div class="actions">
@@ -281,10 +287,10 @@ document.getElementById("export-json").addEventListener("click", () =>
   download(`checkins-${todayKey()}.json`, JSON.stringify(entries, null, 2), "application/json"));
 document.getElementById("export-csv").addEventListener("click", () => {
   const q = s => `"${String(s ?? "").replace(/"/g, '""')}"`;
-  const rows = [["date", "mood", "stress", "health", "sleep_hours", "sleep_quality", "note"].join(",")];
+  const rows = [["date", "mood", "stress", "health", "exercised", "sleep_hours", "sleep_quality", "note"].join(",")];
   for (const k of Object.keys(entries).sort()) {
     const e = entries[k];
-    rows.push([k, e.mood, e.stress ?? "", e.health, e.sleepHours, e.sleepQuality, q(e.note)].join(","));
+    rows.push([k, e.mood, e.stress ?? "", e.health, e.exercised === undefined ? "" : (e.exercised ? "yes" : "no"), e.sleepHours, e.sleepQuality, q(e.note)].join(","));
   }
   download(`checkins-${todayKey()}.csv`, rows.join("\n"), "text/csv");
 });
