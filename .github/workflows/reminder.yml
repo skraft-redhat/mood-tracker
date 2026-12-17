@@ -35,6 +35,7 @@ jobs:
           curl -fsS -o /dev/null --retry 3 \
             -H "Title: Mood Tracker" \
             -H "Tags: memo" \
+            -H "Priority: high" \
             -H "Click: https://skraft-redhat.github.io/mood-tracker/" \
             -d "How was your day? Take a moment to check in." \
             "https://ntfy.sh/$NTFY_TOPIC"
