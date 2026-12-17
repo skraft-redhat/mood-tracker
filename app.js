@@ -344,23 +344,37 @@ async function initReminder() {
   const sub = await reg.pushManager.getSubscription();
   if (sub && Notification.permission === "granted") showReminderEnabled(sub);
 }
+// Fails with a clear message instead of waiting forever when a step hangs.
+function withTimeout(promise, step) {
+  return Promise.race([promise, new Promise((_, reject) =>
+    setTimeout(() => reject(new Error(`no answer after 20 seconds at step "${step}"`)), 20000))]);
+}
+function reminderDetails(extra) {
+  const mode = matchMedia("(display-mode: standalone)").matches ? "installed app" : "browser tab";
+  const browser = /SamsungBrowser/.test(navigator.userAgent) ? "Samsung Internet" : /Chrome/.test(navigator.userAgent) ? "Chrome" : "other browser";
+  return ` [Details: ${extra}permission=${Notification.permission}, ${mode}, ${browser}, worker=${navigator.serviceWorker.controller ? "active" : "none"}]`;
+}
 reminderEnable.addEventListener("click", async () => {
+  let step = "1/3 asking for permission";
   try {
-    const permission = await Notification.requestPermission();
+    reminderStatus.textContent = `⏳ ${step}…`;
+    const permission = await withTimeout(Notification.requestPermission(), step);
     if (permission !== "granted") {
-      const mode = matchMedia("(display-mode: standalone)").matches ? "installed app" : "browser tab";
-      reminderStatus.textContent = permission === "denied"
+      reminderStatus.textContent = (permission === "denied"
         ? "Notifications are blocked for this website. Allow them in the browser's site settings for skraft-redhat.github.io (and in the phone's settings), then try again."
-        : "The permission request was dismissed or hidden by the browser. Tap the button again and choose Allow.";
-      reminderStatus.textContent += ` [Details: permission=${permission}, ${mode}]`;
+        : "The permission request was dismissed or hidden by the browser. Tap the button again and choose Allow.") + reminderDetails("");
       return;
     }
-    const reg = await navigator.serviceWorker.ready;
-    const sub = await reg.pushManager.getSubscription() ||
-      await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: base64UrlToBytes(VAPID_PUBLIC_KEY) });
+    step = "2/3 starting background script";
+    reminderStatus.textContent = `⏳ ${step}…`;
+    const reg = await withTimeout(navigator.serviceWorker.ready, step);
+    step = "3/3 registering with the push service";
+    reminderStatus.textContent = `⏳ ${step}…`;
+    const sub = await withTimeout((async () => await reg.pushManager.getSubscription() ||
+      await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: base64UrlToBytes(VAPID_PUBLIC_KEY) }))(), step);
     showReminderEnabled(sub);
   } catch (err) {
-    reminderStatus.textContent = "Couldn't enable reminders: " + err.message;
+    reminderStatus.textContent = `❌ Couldn't enable reminders (${step}): ${err.message}` + reminderDetails("");
   }
 });
 reminderTest.addEventListener("click", async () => {
