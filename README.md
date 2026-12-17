@@ -1,0 +1,4 @@
+# Daily Check-in
+
+A small installable web app (PWA) to rate your mood, health and sleep every day and see statistics over time.
+All data is stored locally on the device (browser localStorage); nothing is sent to a server.

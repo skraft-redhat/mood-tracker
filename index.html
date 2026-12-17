@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#4f46e5">
+<title>Daily Check-in</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>Daily Check-in</h1>
+  <p id="streak" class="muted"></p>
+</header>
+
+<main>
+  <!-- ============ TODAY ============ -->
+  <section id="view-today" class="view active">
+    <div class="card">
+      <label class="field-label" for="entry-date">Date</label>
+      <input type="date" id="entry-date">
+      <p id="existing-hint" class="hint hidden">You already checked in for this day. Saving will update it.</p>
+    </div>
+
+    <div class="card">
+      <h2>How do you feel?</h2>
+      <div class="choices five" id="mood" data-field="mood">
+        <button type="button" data-value="1"><span>😞</span>1</button>
+        <button type="button" data-value="2"><span>🙁</span>2</button>
+        <button type="button" data-value="3"><span>😐</span>3</button>
+        <button type="button" data-value="4"><span>🙂</span>4</button>
+        <button type="button" data-value="5"><span>😄</span>5</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Are you healthy?</h2>
+      <div class="choices three" id="health" data-field="health">
+        <button type="button" data-value="healthy">💪 Healthy</button>
+        <button type="button" data-value="unwell">🤧 A bit unwell</button>
+        <button type="button" data-value="sick">🤒 Sick</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>How did you sleep?</h2>
+      <div class="choices five" id="sleepQuality" data-field="sleepQuality">
+        <button type="button" data-value="1"><span>😫</span>1</button>
+        <button type="button" data-value="2"><span>🥱</span>2</button>
+        <button type="button" data-value="3"><span>😐</span>3</button>
+        <button type="button" data-value="4"><span>😌</span>4</button>
+        <button type="button" data-value="5"><span>😴</span>5</button>
+      </div>
+      <label class="field-label" for="sleep-hours">Hours of sleep: <strong id="sleep-hours-label">7</strong></label>
+      <input type="range" id="sleep-hours" min="0" max="12" step="0.5" value="7">
+    </div>
+
+    <div class="card">
+      <h2>Notes <span class="muted">(optional)</span></h2>
+      <textarea id="note" rows="3" placeholder="Anything worth remembering about today?"></textarea>
+    </div>
+
+    <button id="save" class="primary" type="button">Save check-in</button>
+    <p id="save-msg" class="center muted"></p>
+  </section>
+
+  <!-- ============ STATS ============ -->
+  <section id="view-stats" class="view">
+    <div class="segmented" id="range">
+      <button type="button" data-days="7">7 days</button>
+      <button type="button" data-days="30" class="active">30 days</button>
+      <button type="button" data-days="90">90 days</button>
+      <button type="button" data-days="0">All</button>
+    </div>
+
+    <div class="tiles">
+      <div class="tile"><div class="tile-value" id="t-mood">–</div><div class="tile-label">Avg mood</div></div>
+      <div class="tile"><div class="tile-value" id="t-sleep">–</div><div class="tile-label">Avg sleep (h)</div></div>
+      <div class="tile"><div class="tile-value" id="t-healthy">–</div><div class="tile-label">Healthy days</div></div>
+      <div class="tile"><div class="tile-value" id="t-count">–</div><div class="tile-label">Check-ins</div></div>
+    </div>
+
+    <div class="card">
+      <h2>Mood over time</h2>
+      <div id="chart-mood" class="chart"></div>
+    </div>
+
+    <div class="card">
+      <h2>Sleep hours</h2>
+      <div id="chart-sleep" class="chart"></div>
+    </div>
+
+    <div class="card">
+      <h2>Mood distribution</h2>
+      <div id="dist-mood"></div>
+    </div>
+
+    <div class="card">
+      <h2>What goes with a good mood?</h2>
+      <div id="insights"></div>
+    </div>
+  </section>
+
+  <!-- ============ HISTORY ============ -->
+  <section id="view-history" class="view">
+    <div id="history-list"></div>
+    <div class="card">
+      <h2>Backup</h2>
+      <p class="muted small">Your data is stored only on this device. Export a backup now and then, especially before changing phones or clearing browser data.</p>
+      <div class="row">
+        <button type="button" id="export-json">Export backup</button>
+        <button type="button" id="export-csv">Export CSV</button>
+        <label class="button" for="import-file">Import backup</label>
+        <input type="file" id="import-file" accept="application/json,.json" hidden>
+      </div>
+    </div>
+  </section>
+</main>
+
+<nav class="tabbar">
+  <button type="button" data-view="today" class="active"><span>✏️</span>Check-in</button>
+  <button type="button" data-view="stats"><span>📈</span>Stats</button>
+  <button type="button" data-view="history"><span>📅</span>History</button>
+</nav>
+
+<script src="app.js"></script>
+</body>
+</html>
