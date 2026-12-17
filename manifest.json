@@ -1,7 +1,7 @@
 {
-  "name": "Daily Check-in",
-  "short_name": "Check-in",
-  "description": "Rate your day, health and sleep, and see trends over time.",
+  "name": "Mood Tracker",
+  "short_name": "Mood Tracker",
+  "description": "Rate your mood, stress, health and sleep, and see trends over time.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

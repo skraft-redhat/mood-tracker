@@ -7,6 +7,7 @@
   --accent: #4f46e5;
   --accent-soft: #e0e7ff;
   --sleep: #0d9488;
+  --stress: #ea580c;
   --danger: #dc2626;
 }
 @media (prefers-color-scheme: dark) {
@@ -19,6 +20,7 @@
     --accent: #818cf8;
     --accent-soft: #2b2d55;
     --sleep: #2dd4bf;
+    --stress: #fb923c;
     --danger: #f87171;
   }
 }
@@ -126,6 +128,9 @@ button.primary:disabled { opacity: .45; }
 .chart text { fill: var(--muted); font-size: 10px; font-family: inherit; }
 .chart .mood-line { fill: none; stroke: var(--accent); stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }
 .chart .mood-dot { fill: var(--accent); }
+.chart .stress-line { fill: none; stroke: var(--stress); stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }
+.chart .stress-dot { fill: var(--stress); }
+.tile.wide { grid-column: 1 / -1; }
 .chart .sleep-bar { fill: var(--sleep); }
 .empty { color: var(--muted); font-size: .9rem; text-align: center; padding: 20px 0; }
 
@@ -149,3 +154,4 @@ button.primary:disabled { opacity: .45; }
 .history-item .actions .delete { color: var(--danger); }
 
 .row { display: flex; flex-wrap: wrap; gap: 8px; }
+.nowrap { white-space: nowrap; }
