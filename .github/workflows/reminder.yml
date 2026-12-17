@@ -9,7 +9,6 @@ on:
   workflow_dispatch: # "Run workflow" button, for testing
 
 permissions:
-  contents: read
   actions: write # for the keep-alive step
 
 jobs:
@@ -27,17 +26,19 @@ jobs:
           if [ "$(TZ=Europe/Vienna date +%z)" = "+0100" ]; then want="0 20 * * *"; else want="0 19 * * *"; fi
           if [ "$SCHEDULE" = "$want" ]; then echo "send=true" >> "$GITHUB_OUTPUT"; else echo "send=false" >> "$GITHUB_OUTPUT"; fi
 
-      - uses: actions/checkout@v4
-        if: steps.when.outputs.send == 'true'
-
-      - name: Send notification
+      - name: Send notification via ntfy
         if: steps.when.outputs.send == 'true'
         env:
-          VAPID_PRIVATE_KEY: ${{ secrets.VAPID_PRIVATE_KEY }}
-          PUSH_SUBSCRIPTION: ${{ secrets.PUSH_SUBSCRIPTION }}
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
         run: |
-          npm install --no-save --no-audit --no-fund web-push@4.0.0
-          node scripts/send-reminder.mjs
+          if [ -z "$NTFY_TOPIC" ]; then echo "The NTFY_TOPIC secret is missing."; exit 1; fi
+          curl -fsS -o /dev/null --retry 3 \
+            -H "Title: Mood Tracker" \
+            -H "Tags: memo" \
+            -H "Click: https://skraft-redhat.github.io/mood-tracker/" \
+            -d "How was your day? Take a moment to check in." \
+            "https://ntfy.sh/$NTFY_TOPIC"
+          echo "Reminder sent."
 
       # GitHub switches off schedules in repositories with no activity for 60 days.
       # Re-enabling the workflow on each run keeps the reminder going.
