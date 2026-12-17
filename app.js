@@ -358,13 +358,22 @@ reminderEnable.addEventListener("click", async () => {
   let step = "1/3 asking for permission";
   try {
     reminderStatus.textContent = `⏳ ${step}…`;
-    const permission = await withTimeout(Notification.requestPermission(), step);
+    // Some browsers (seen on Samsung phones) never answer requestPermission(). Then we go on anyway:
+    // subscribing below asks for permission itself, and fails clearly if notifications are blocked.
+    let permission = Notification.permission;
     if (permission !== "granted") {
+      permission = await Promise.race([
+        Notification.requestPermission(),
+        new Promise(resolve => setTimeout(() => resolve("no-answer"), 6000)),
+      ]);
+    }
+    if (permission !== "granted" && permission !== "no-answer") {
       reminderStatus.textContent = (permission === "denied"
         ? "Notifications are blocked for this website. Allow them in the browser's site settings for skraft-redhat.github.io (and in the phone's settings), then try again."
         : "The permission request was dismissed or hidden by the browser. Tap the button again and choose Allow.") + reminderDetails("");
       return;
     }
+    if (permission === "no-answer") reminderStatus.textContent = "⏳ Browser didn't answer the permission request, trying another way…";
     step = "2/3 starting background script";
     reminderStatus.textContent = `⏳ ${step}…`;
     const reg = await withTimeout(navigator.serviceWorker.ready, step);
@@ -374,12 +383,17 @@ reminderEnable.addEventListener("click", async () => {
       await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: base64UrlToBytes(VAPID_PUBLIC_KEY) }))(), step);
     showReminderEnabled(sub);
   } catch (err) {
-    reminderStatus.textContent = `❌ Couldn't enable reminders (${step}): ${err.message}` + reminderDetails("");
+    reminderStatus.textContent = `❌ Couldn't enable reminders (${step}): ${err.name ? err.name + ": " : ""}${err.message}` + reminderDetails("");
   }
 });
 reminderTest.addEventListener("click", async () => {
-  const reg = await navigator.serviceWorker.ready;
-  reg.showNotification("Mood Tracker", { body: "This is a test. Your 9 pm reminder will look like this. 📝", icon: "icon-192.png", tag: "test" });
+  try {
+    const reg = await withTimeout(navigator.serviceWorker.ready, "starting background script");
+    await reg.showNotification("Mood Tracker", { body: "This is a test. Your 9 pm reminder will look like this. 📝", icon: "icon-192.png", tag: "test" });
+    reminderStatus.textContent = "✅ Test notification sent. If you don't see it, notifications are still switched off somewhere on the phone." + reminderDetails("");
+  } catch (err) {
+    reminderStatus.textContent = `❌ Test notification failed: ${err.name ? err.name + ": " : ""}${err.message}` + reminderDetails("");
+  }
 });
 document.getElementById("reminder-copy").addEventListener("click", async () => {
   const btn = document.getElementById("reminder-copy");

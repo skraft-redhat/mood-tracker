@@ -1,5 +1,5 @@
 // Caches the app's files so it opens without internet. Bump VERSION after changing any file.
-const VERSION = "v7";
+const VERSION = "v8";
 const FILES = ["./", "index.html", "style.css", "app.js", "manifest.json", "icon.svg", "icon-192.png", "icon-512.png"];
 
 self.addEventListener("install", e => {
